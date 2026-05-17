@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Monitoring EBT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            midnight: '#050b16',
+            marine: '#0e1728',
+            glass: 'rgba(255,255,255,0.08)',
+            accent: '#5eead4',
+            accent2: '#60a5fa',
+            accent3: '#f472b6',
+            accent4: '#9d7cfe',
+          },
+          boxShadow: {
+            glass: '0 18px 45px rgba(0, 0, 0, 0.32)',
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-midnight text-slate-100">
+  <div class="min-h-screen flex">
+    <aside class="w-24 xl:w-72 bg-[#0b1320] border-r border-slate-800 px-4 py-6 flex flex-col justify-between">
+      <div>
+        <div class="mb-8 flex items-center gap-3 px-2">
+          <div class="w-12 h-12 rounded-3xl bg-gradient-to-br from-accent to-accent2 flex items-center justify-center text-slate-950 font-bold shadow-glass">EB</div>
+          <div class="hidden xl:block">
+            <p class="text-slate-400 uppercase tracking-[0.25em] text-xs">Sistem</p>
+            <h2 class="text-white text-xl font-semibold">EBT Monitor</h2>
+          </div>
+        </div>
+        <nav class="space-y-2">
+          <a href="#" class="sidebar-item active" data-page="dashboard">
+            <span class="text-lg">🏠</span>
+            <span class="hidden xl:inline">Dashboard</span>
+          </a>
+          <a href="#" class="sidebar-item" data-page="panel">
+            <span class="text-lg">☀️</span>
+            <span class="hidden xl:inline">Panel Surya</span>
+          </a>
+          <a href="#" class="sidebar-item" data-page="wind">
+            <span class="text-lg">🌬️</span>
+            <span class="hidden xl:inline">Turbin Angin</span>
+          </a>
+          <a href="#" class="sidebar-item" data-page="report">
+            <span class="text-lg">📄</span>
+            <span class="hidden xl:inline">Laporan</span>
+          </a>
+          <a href="#" class="sidebar-item" data-page="settings">
+            <span class="text-lg">⚙️</span>
+            <span class="hidden xl:inline">Pengaturan</span>
+          </a>
+        </nav>
+      </div>
+      <div class="hidden xl:block px-2">
+        <div class="rounded-3xl border border-slate-700/80 bg-slate-950/40 p-4">
+          <p class="text-slate-500 text-xs uppercase tracking-[0.24em]">Status Sistem</p>
+          <p class="text-white font-semibold text-lg mt-3">Aktif</p>
+          <p class="text-slate-500 text-sm mt-1">Semua sensor berjalan normal</p>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-6 xl:p-8">
+      <header class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between mb-8">
+        <div class="grid gap-3">
+          <div class="rounded-3xl bg-slate-950/60 border border-slate-700/80 p-4 flex items-center gap-3 shadow-glass">
+            <span class="text-slate-400">🔍</span>
+            <input type="text" placeholder="Cari data, panel, sumber..." class="w-full bg-transparent border-none outline-none text-slate-100 placeholder:text-slate-500" />
+          </div>
+          <div>
+            <p class="text-slate-400 uppercase tracking-[0.25em] text-xs">Dashboard Monitoring Energi</p>
+            <h1 class="text-3xl xl:text-4xl font-semibold text-white">Sistem Monitoring EBT Premium</h1>
+            <p class="text-slate-500 text-sm mt-1">Terakhir diperbarui: <span id="last-updated">-</span></p>
+          </div>
+        </div>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+          <button id="download-report" class="rounded-3xl bg-gradient-to-r from-accent to-accent2 px-5 py-3 text-slate-950 font-semibold shadow-glass">Unduh Laporan</button>
+          <div class="rounded-3xl bg-slate-950/60 border border-slate-700/80 px-5 py-3 flex items-center gap-3 shadow-glass">
+            <span class="text-slate-300">👤</span>
+            <div>
+              <p class="text-slate-500 text-xs">Operator</p>
+              <p class="text-white font-semibold">Rayhan</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page" id="dashboard">
+        <section class="grid gap-6 xl:grid-cols-[1.7fr_1fr]">
+          <div class="grid gap-6">
+            <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+              <article class="stat-card">
+                <div class="stat-meta">
+                  <span>Daya Keluaran</span>
+                  <span class="badge bg-accent/15 text-accent">Realtime</span>
+                </div>
+                <h2 id="total-power" class="stat-value">0 W</h2>
+                <p class="stat-caption">Total daya aktual pada sistem EBT.</p>
+              </article>
+              <article class="stat-card">
+                <div class="stat-meta">
+                  <span>Tegangan Rata-rata</span>
+                  <span class="badge bg-accent2/15 text-accent2">Acuan</span>
+                </div>
+                <h2 id="voltage-average" class="stat-value">0 V</h2>
+                <p class="stat-caption">Rata-rata tegangan Panel dan Turbin.</p>
+              </article>
+              <article class="stat-card">
+                <div class="stat-meta">
+                  <span>Arus Rata-rata</span>
+                  <span class="badge bg-accent3/15 text-accent3">Data</span>
+                </div>
+                <h2 id="current-average" class="stat-value">0 A</h2>
+                <p class="stat-caption">Rata-rata arus sistem terukur.</p>
+              </article>
+              <article class="stat-card">
+                <div class="stat-meta">
+                  <span>Efisiensi Sistem</span>
+                  <span class="badge bg-accent4/15 text-accent4">Optimal</span>
+                </div>
+                <h2 id="efficiency-average" class="stat-value">0 %</h2>
+                <p class="stat-caption">Perbandingan daya input vs output.</p>
+              </article>
+            </div>
+
+            <div class="glass-card p-6">
+              <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between mb-5">
+                <div>
+                  <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Grafik Daya</p>
+                  <h3 class="text-2xl font-semibold text-white">Output Sistem EBT</h3>
+                </div>
+                <p class="text-slate-500 text-sm">Pembaruan otomatis setiap 8 detik.</p>
+              </div>
+              <div class="h-80">
+                <canvas id="powerChart"></canvas>
+              </div>
+            </div>
+
+            <div class="grid gap-6 lg:grid-cols-2">
+              <div class="glass-card p-6">
+                <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Panel Surya DC</p>
+                <div class="mt-5 space-y-4">
+                  <div class="status-row">
+                    <span>Tegangan</span>
+                    <strong id="solar-dc-voltage">0 V</strong>
+                  </div>
+                  <div class="status-row">
+                    <span>Arus</span>
+                    <strong id="solar-dc-current">0 A</strong>
+                  </div>
+                  <div class="status-row">
+                    <span>Output</span>
+                    <strong id="solar-dc-output">0 W</strong>
+                  </div>
+                </div>
+              </div>
+              <div class="glass-card p-6">
+                <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Ringkasan Panel</p>
+                <div class="mt-5 space-y-4">
+                  <div class="status-row">
+                    <span>AC: Output</span>
+                    <strong id="solar-ac-power">0 W</strong>
+                  </div>
+                  <div class="status-row">
+                    <span>AC: Efisiensi</span>
+                    <strong id="solar-ac-efficiency" class="text-accent2">0 %</strong>
+                  </div>
+                  <div class="status-row">
+                    <span>Wind: Output</span>
+                    <strong id="wind-output">0 W</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="space-y-6">
+            <div class="glass-card p-6">
+              <div class="flex items-center justify-between mb-5">
+                <div>
+                  <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Komponen Utama</p>
+                  <h3 class="text-2xl font-semibold text-white">Panel DC & AC + Angin</h3>
+                </div>
+                <span class="badge bg-accent/10 text-accent">Realtime</span>
+              </div>
+              <div class="grid gap-4">
+                <div class="status-item">
+                  <span>DC Efisiensi</span>
+                  <strong id="solar-dc-efficiency-value">0 %</strong>
+                </div>
+                <div class="status-item">
+                  <span>AC Efisiensi</span>
+                  <strong id="solar-ac-efficiency-value" class="text-accent2">0 %</strong>
+                </div>
+                <div class="status-item">
+                  <span>Wind Efisiensi</span>
+                  <strong id="wind-efficiency-value" class="text-pink-300">0 %</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card p-6">
+              <div class="flex items-center justify-between mb-5">
+                <div>
+                  <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Ringkasan Turbin</p>
+                  <h3 class="text-2xl font-semibold text-white">Turbin Angin</h3>
+                </div>
+                <span class="text-slate-400 text-sm">Analisis</span>
+              </div>
+              <div class="grid gap-4">
+                <div class="status-row">
+                  <span>Tegangan</span>
+                  <strong id="wind-voltage">0 V</strong>
+                </div>
+                <div class="status-row">
+                  <span>Arus</span>
+                  <strong id="wind-current">0 A</strong>
+                </div>
+                <div class="status-row">
+                  <span>Efisiensi</span>
+                  <strong id="wind-efficiency-detail" class="text-pink-300">0 %</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card p-6">
+              <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Efisiensi Historis</p>
+              <div class="mt-5 h-56">
+                <canvas id="efficiencyChart"></canvas>
+              </div>
+            </div>
+          </aside>
+        </section>
+      </div>
+
+      <div class="page hidden" id="panel">
+        <section class="grid gap-6">
+          <div class="grid gap-6 xl:grid-cols-2">
+            <article class="stat-card">
+              <div class="stat-meta">
+                <span>Panel Surya DC</span>
+                <span class="badge bg-accent/15 text-accent">Kinerja</span>
+              </div>
+              <div class="mt-5 space-y-4">
+                <div class="status-row">
+                  <span>Tegangan</span>
+                  <strong id="panel-dc-voltage">0 V</strong>
+                </div>
+                <div class="status-row">
+                  <span>Arus</span>
+                  <strong id="panel-dc-current">0 A</strong>
+                </div>
+                <div class="status-row">
+                  <span>Daya Output</span>
+                  <strong id="panel-dc-output">0 W</strong>
+                </div>
+                <div class="status-row">
+                  <span>Efisiensi</span>
+                  <strong id="panel-dc-efficiency">0 %</strong>
+                </div>
+              </div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-meta">
+                <span>Panel Surya AC</span>
+                <span class="badge bg-accent2/15 text-accent2">Kinerja</span>
+              </div>
+              <div class="mt-5 space-y-4">
+                <div class="status-row">
+                  <span>Tegangan</span>
+                  <strong id="panel-ac-voltage">0 V</strong>
+                </div>
+                <div class="status-row">
+                  <span>Arus</span>
+                  <strong id="panel-ac-current">0 A</strong>
+                </div>
+                <div class="status-row">
+                  <span>Daya Output</span>
+                  <strong id="panel-ac-output">0 W</strong>
+                </div>
+                <div class="status-row">
+                  <span>Efisiensi</span>
+                  <strong id="panel-ac-efficiency">0 %</strong>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="glass-card p-6">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Grafik Panel Surya</p>
+                <h3 class="text-2xl font-semibold text-white">Output DC & AC</h3>
+              </div>
+            </div>
+            <div class="h-80">
+              <canvas id="panelChart"></canvas>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="page hidden" id="wind">
+        <section class="grid gap-6">
+          <div class="grid gap-6 xl:grid-cols-2">
+            <article class="stat-card">
+              <div class="stat-meta">
+                <span>Turbin Angin</span>
+                <span class="badge bg-accent3/15 text-accent3">Kinerja</span>
+              </div>
+              <div class="mt-5 space-y-4">
+                <div class="status-row">
+                  <span>Tegangan</span>
+                  <strong id="wind-page-voltage">0 V</strong>
+                </div>
+                <div class="status-row">
+                  <span>Arus</span>
+                  <strong id="wind-page-current">0 A</strong>
+                </div>
+                <div class="status-row">
+                  <span>Daya Output</span>
+                  <strong id="wind-page-output">0 W</strong>
+                </div>
+                <div class="status-row">
+                  <span>Efisiensi</span>
+                  <strong id="wind-page-efficiency" class="text-pink-300">0 %</strong>
+                </div>
+              </div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-meta">
+                <span>Ringkasan Angin</span>
+                <span class="badge bg-accent4/15 text-accent4">Analisis</span>
+              </div>
+              <div class="mt-5 space-y-4">
+                <div class="status-row">
+                  <span>Total Daya</span>
+                  <strong id="wind-total-power">0 W</strong>
+                </div>
+                <div class="status-row">
+                  <span>Input Estimasi</span>
+                  <strong id="wind-input-power">0 W</strong>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="glass-card p-6">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Grafik Turbin</p>
+                <h3 class="text-2xl font-semibold text-white">Output Turbin Angin</h3>
+              </div>
+            </div>
+            <div class="h-80">
+              <canvas id="windChart"></canvas>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="page hidden" id="report">
+        <section class="grid gap-6">
+          <div class="glass-card p-6">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Laporan Monitoring</p>
+                <h3 class="text-2xl font-semibold text-white">Ringkasan Data EBT</h3>
+              </div>
+              <span class="badge bg-accent/10 text-accent">Ekspor CSV</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-separate border-spacing-y-2">
+                <thead>
+                  <tr class="text-slate-400 text-xs uppercase tracking-[0.18em]">
+                    <th class="px-4 py-3">Jenis</th>
+                    <th class="px-4 py-3">Tegangan</th>
+                    <th class="px-4 py-3">Arus</th>
+                    <th class="px-4 py-3">Output</th>
+                    <th class="px-4 py-3">Efisiensi</th>
+                  </tr>
+                </thead>
+                <tbody id="reportTableBody" class="text-white"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="page hidden" id="settings">
+        <section class="grid gap-6">
+          <div class="glass-card p-6">
+            <h3 class="text-2xl font-semibold text-white mb-4">Pengaturan</h3>
+            <p class="text-slate-400 mb-6">Pilih mode tampilan dan preferensi visual untuk dashboard EBT.</p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div class="glass-card p-5">
+                <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Tema</p>
+                <h4 class="text-xl font-semibold text-white mt-3">Mode Tampilan</h4>
+                <p class="text-slate-500 text-sm mt-2">Beralih antara mode gelap dan terang untuk pengalaman yang lebih nyaman.</p>
+                <div class="mt-5 flex gap-3">
+                  <button id="theme-dark" class="rounded-3xl bg-slate-950/80 px-4 py-3 text-slate-100 font-semibold">Gelap</button>
+                  <button id="theme-light" class="rounded-3xl bg-slate-200 px-4 py-3 text-slate-950 font-semibold">Terang</button>
+                </div>
+              </div>
+              <div class="glass-card p-5">
+                <p class="text-slate-400 uppercase tracking-[0.18em] text-xs">Informasi</p>
+                <h4 class="text-xl font-semibold text-white mt-3">Status Preferensi</h4>
+                <p class="text-slate-500 text-sm mt-2">Pilihan tema anda akan disimpan di browser dan diterapkan saat kembali ke dashboard.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
